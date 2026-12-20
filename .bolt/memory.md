@@ -24,8 +24,10 @@
 - Server-side answer evaluation (points + explanation); API schema validates `questionCount` with min/max limits.
 - Admin account exists with default credentials (values omitted — stored securely in seed, not in memory).
 - User constraints: no public deployment, no paid services, no account/permission changes; never fabricate credentials — request env vars/DB URLs from user when needed.
+- Deployment build failure fixed (2025): Bolt's deployment pnpm doesn't support `catalog:` protocol or newer lockfile format. Removed all `catalog:` references (replaced with explicit versions), removed `catalogs` from workspace config, regenerated lockfile, and pinned the packageManager pnpm version in root package.json. Verify deployments by running the same build commands locally (`pnpm install --frozen-lockfile; typecheck; pnpm -r build`).
 
 ## Open questions & assumptions
 
 - Real deployment will need a `DATABASE_URL` (e.g., `SUPABASE_DB_URL` from Supabase dashboard) as env var.
 - `.pgdata` persistence is environment-local; data may not survive environment resets.
+- Deployment environment's pnpm version may change; pinned packageManager should keep it consistent, but future package features must stay compatible with it.
