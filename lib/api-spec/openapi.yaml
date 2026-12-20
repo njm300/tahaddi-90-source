@@ -1,0 +1,1337 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: تحدي 90 - API specification for Saudi Qudrat educational quiz game
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Player registration, authentication, and profile
+  - name: leaderboard
+    description: Public leaderboard and platform stats
+  - name: games
+    description: Solo Qudrat gameplay
+  - name: rooms
+    description: Online multiplayer competition rooms
+  - name: admin
+    description: Admin dashboard operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: registerPlayer
+      tags: [auth]
+      summary: Register a new player account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered player session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Username already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginPlayer
+      tags: [auth]
+      summary: Log in an existing player
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in player session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutPlayer
+      tags: [auth]
+      summary: Log out the current player
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentPlayer
+      tags: [auth]
+      summary: Get current authenticated player
+      responses:
+        "200":
+          description: Current player session or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+
+  /profile:
+    patch:
+      operationId: updateMyProfile
+      tags: [auth]
+      summary: Update current player display name or avatar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateInput"
+      responses:
+        "200":
+          description: Updated player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /players/{id}:
+    get:
+      operationId: getPlayerDetail
+      tags: [auth]
+      summary: Get detailed player profile, accuracy breakdown, and recent games
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Detailed player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerDetailProfile"
+        "404":
+          description: Player not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats/overview:
+    get:
+      operationId: getPlatformOverview
+      tags: [leaderboard]
+      summary: Get platform-wide live statistics
+      responses:
+        "200":
+          description: Platform overview stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformOverview"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get public real-time leaderboard of registered players with points
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+
+  /games/solo/start:
+    post:
+      operationId: startSoloGame
+      tags: [games]
+      summary: Start a new solo Qudrat practice game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoloGameStartInput"
+      responses:
+        "201":
+          description: Created solo game session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoloGameState"
+        "401":
+          description: Registration required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /games/solo/{sessionId}:
+    get:
+      operationId: getSoloGame
+      tags: [games]
+      summary: Get current state of a solo game session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Solo game session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoloGameState"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /games/solo/{sessionId}/answer:
+    post:
+      operationId: submitSoloAnswer
+      tags: [games]
+      summary: Submit an answer in a solo game session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswerSubmissionInput"
+      responses:
+        "200":
+          description: Server-verified answer feedback and updated score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerFeedback"
+        "400":
+          description: Invalid submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /games/history:
+    get:
+      operationId: getMyGameHistory
+      tags: [games]
+      summary: Get recent solo and multiplayer game history for current player
+      responses:
+        "200":
+          description: Player game history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameHistoryItem"
+
+  /rooms:
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a private competition room with an invitation code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomCreateInput"
+      responses:
+        "201":
+          description: Created room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+        "401":
+          description: Registration required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/active:
+    get:
+      operationId: listActiveRooms
+      tags: [rooms]
+      summary: List recent or active competition rooms
+      responses:
+        "200":
+          description: Active rooms list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoomSummary"
+
+  /rooms/join:
+    post:
+      operationId: joinRoom
+      tags: [rooms]
+      summary: Join a competition room using its invitation code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomJoinInput"
+      responses:
+        "200":
+          description: Joined room state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+        "404":
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/{code}:
+    get:
+      operationId: getRoomState
+      tags: [rooms]
+      summary: Get live state, scores, and questions of a competition room
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Live room state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+        "404":
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/{code}/start:
+    post:
+      operationId: startRoom
+      tags: [rooms]
+      summary: Start the competition room (host only)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Started room state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomState"
+        "403":
+          description: Only host can start
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/{code}/answer:
+    post:
+      operationId: submitRoomAnswer
+      tags: [rooms]
+      summary: Submit an answer inside an online competition room
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswerSubmissionInput"
+      responses:
+        "200":
+          description: Verified answer feedback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerFeedback"
+
+  /rooms/{code}/leave:
+    post:
+      operationId: leaveRoom
+      tags: [rooms]
+      summary: Leave a competition room
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Left room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/questions:
+    get:
+      operationId: adminListQuestions
+      tags: [admin]
+      summary: List all questions for admin management
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: difficulty
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminQuestion"
+    post:
+      operationId: adminCreateQuestion
+      tags: [admin]
+      summary: Create a new Qudrat question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionInput"
+      responses:
+        "201":
+          description: Created question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQuestion"
+
+  /admin/questions/{id}:
+    patch:
+      operationId: adminUpdateQuestion
+      tags: [admin]
+      summary: Update an existing question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionUpdate"
+      responses:
+        "200":
+          description: Updated question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQuestion"
+    delete:
+      operationId: adminDeleteQuestion
+      tags: [admin]
+      summary: Delete a question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/players:
+    get:
+      operationId: adminListPlayers
+      tags: [admin]
+      summary: List all registered players
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Registered players
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPlayerItem"
+
+  /admin/players/{id}:
+    patch:
+      operationId: adminUpdatePlayer
+      tags: [admin]
+      summary: Update player role or reset stats
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminPlayerUpdateInput"
+      responses:
+        "200":
+          description: Updated player
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPlayerItem"
+    delete:
+      operationId: adminDeletePlayer
+      tags: [admin]
+      summary: Delete a registered player
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/competitions:
+    get:
+      operationId: adminListCompetitions
+      tags: [admin]
+      summary: View competition rooms and results
+      responses:
+        "200":
+          description: Competition results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminCompetitionItem"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [displayName]
+      properties:
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        avatar:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    ProfileUpdateInput:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        avatar:
+          type: string
+
+    PlayerProfile:
+      type: object
+      required:
+        - id
+        - displayName
+        - username
+        - avatar
+        - role
+        - totalPoints
+        - wins
+        - gamesPlayed
+        - totalAnswered
+        - totalCorrect
+        - accuracy
+        - bestStreak
+        - rank
+        - createdAt
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        username:
+          type: string
+        avatar:
+          type: string
+        role:
+          type: string
+          enum: [player, admin]
+        totalPoints:
+          type: integer
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        totalAnswered:
+          type: integer
+        totalCorrect:
+          type: integer
+        accuracy:
+          type: number
+        bestStreak:
+          type: integer
+        rank:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    AuthSession:
+      type: object
+      required: [player]
+      properties:
+        player:
+          oneOf:
+            - $ref: "#/components/schemas/PlayerProfile"
+            - type: "null"
+
+    CategoryAccuracy:
+      type: object
+      required: [category, answered, correct, accuracy]
+      properties:
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal]
+        answered:
+          type: integer
+        correct:
+          type: integer
+        accuracy:
+          type: number
+
+    GameHistoryItem:
+      type: object
+      required:
+        - id
+        - mode
+        - category
+        - difficulty
+        - score
+        - correctCount
+        - totalQuestions
+        - won
+        - createdAt
+      properties:
+        id:
+          type: integer
+        mode:
+          type: string
+          enum: [solo, room]
+        category:
+          type: string
+        difficulty:
+          type: string
+        score:
+          type: integer
+        correctCount:
+          type: integer
+        totalQuestions:
+          type: integer
+        won:
+          type: boolean
+        roomCode:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PlayerDetailProfile:
+      type: object
+      required: [player, categoryBreakdown, recentGames]
+      properties:
+        player:
+          $ref: "#/components/schemas/PlayerProfile"
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryAccuracy"
+        recentGames:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameHistoryItem"
+
+    PlatformOverview:
+      type: object
+      required:
+        - totalRegisteredPlayers
+        - activeLeaderboardPlayers
+        - totalQuestions
+        - quantitativeCount
+        - verbalCount
+        - englishCount
+        - englishQuantCount
+        - englishVerbalCount
+        - totalGamesCompleted
+        - totalCompetitions
+      properties:
+        totalRegisteredPlayers:
+          type: integer
+        activeLeaderboardPlayers:
+          type: integer
+        totalQuestions:
+          type: integer
+        quantitativeCount:
+          type: integer
+        verbalCount:
+          type: integer
+        englishCount:
+          type: integer
+        englishQuantCount:
+          type: integer
+        englishVerbalCount:
+          type: integer
+        totalGamesCompleted:
+          type: integer
+        totalCompetitions:
+          type: integer
+
+    LeaderboardEntry:
+      type: object
+      required:
+        - rank
+        - playerId
+        - displayName
+        - username
+        - avatar
+        - totalPoints
+        - wins
+        - gamesPlayed
+        - accuracy
+      properties:
+        rank:
+          type: integer
+        playerId:
+          type: integer
+        displayName:
+          type: string
+        username:
+          type: string
+        avatar:
+          type: string
+        totalPoints:
+          type: integer
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        accuracy:
+          type: number
+
+    LeaderboardResponse:
+      type: object
+      required: [entries, totalPlayers, currentPlayerRank]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        totalPlayers:
+          type: integer
+        currentPlayerRank:
+          type: ["integer", "null"]
+
+    PlayableQuestion:
+      type: object
+      required: [id, category, subcategory, difficulty, prompt, options, timeLimitSeconds]
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, achievement_physics, achievement_chemistry, achievement_biology]
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        prompt:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        timeLimitSeconds:
+          type: integer
+
+    SoloGameStartInput:
+      type: object
+      required: [category, difficulty]
+      properties:
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, mixed, mixed_arabic, mixed_english, achievement_physics, achievement_chemistry, achievement_biology, achievement_mixed]
+        difficulty:
+          type: string
+          enum: [easy, medium, hard, mixed]
+        questionCount:
+          type: integer
+          minimum: 5
+          maximum: 20
+          default: 10
+
+    SoloGameState:
+      type: object
+      required:
+        - sessionId
+        - category
+        - difficulty
+        - status
+        - totalQuestions
+        - answeredCount
+        - correctCount
+        - score
+        - streakCount
+        - questions
+        - answeredQuestionIds
+      properties:
+        sessionId:
+          type: integer
+        category:
+          type: string
+        difficulty:
+          type: string
+        status:
+          type: string
+          enum: [in_progress, completed]
+        totalQuestions:
+          type: integer
+        answeredCount:
+          type: integer
+        correctCount:
+          type: integer
+        score:
+          type: integer
+        streakCount:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayableQuestion"
+        answeredQuestionIds:
+          type: array
+          items:
+            type: integer
+
+    AnswerSubmissionInput:
+      type: object
+      required: [questionId, selectedOptionIndex, timeSpentMs]
+      properties:
+        questionId:
+          type: integer
+        selectedOptionIndex:
+          type: integer
+          minimum: -1
+          maximum: 3
+        timeSpentMs:
+          type: integer
+          minimum: 0
+
+    AnswerFeedback:
+      type: object
+      required:
+        - isCorrect
+        - correctOptionIndex
+        - explanation
+        - pointsEarned
+        - streakCount
+        - totalScore
+        - isGameComplete
+      properties:
+        isCorrect:
+          type: boolean
+        correctOptionIndex:
+          type: integer
+        explanation:
+          type: string
+        pointsEarned:
+          type: integer
+        streakCount:
+          type: integer
+        totalScore:
+          type: integer
+        isGameComplete:
+          type: boolean
+        newRank:
+          type: ["integer", "null"]
+        totalPlayerPoints:
+          type: integer
+
+    RoomCreateInput:
+      type: object
+      required: [category, difficulty]
+      properties:
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, mixed, mixed_arabic, mixed_english, achievement_physics, achievement_chemistry, achievement_biology, achievement_mixed]
+        difficulty:
+          type: string
+          enum: [easy, medium, hard, mixed]
+        questionCount:
+          type: integer
+          minimum: 5
+          maximum: 15
+          default: 8
+
+    RoomJoinInput:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 10
+
+    RoomParticipant:
+      type: object
+      required:
+        - playerId
+        - displayName
+        - avatar
+        - score
+        - correctCount
+        - answeredCount
+        - finished
+        - isHost
+      properties:
+        playerId:
+          type: integer
+        displayName:
+          type: string
+        avatar:
+          type: string
+        score:
+          type: integer
+        correctCount:
+          type: integer
+        answeredCount:
+          type: integer
+        finished:
+          type: boolean
+        isHost:
+          type: boolean
+
+    RoomSummary:
+      type: object
+      required:
+        - id
+        - code
+        - hostName
+        - category
+        - difficulty
+        - questionCount
+        - status
+        - participantCount
+        - createdAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        hostName:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        questionCount:
+          type: integer
+        status:
+          type: string
+          enum: [waiting, playing, finished]
+        participantCount:
+          type: integer
+        createdAt:
+          type: string
+
+    RoomState:
+      type: object
+      required:
+        - id
+        - code
+        - hostPlayerId
+        - category
+        - difficulty
+        - questionCount
+        - status
+        - participants
+        - questions
+        - myAnsweredQuestionIds
+        - winnerPlayerId
+        - createdAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        hostPlayerId:
+          type: integer
+        category:
+          type: string
+        difficulty:
+          type: string
+        questionCount:
+          type: integer
+        status:
+          type: string
+          enum: [waiting, playing, finished]
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoomParticipant"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayableQuestion"
+        myAnsweredQuestionIds:
+          type: array
+          items:
+            type: integer
+        winnerPlayerId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    AdminQuestion:
+      type: object
+      required:
+        - id
+        - category
+        - subcategory
+        - difficulty
+        - prompt
+        - options
+        - correctOptionIndex
+        - explanation
+        - timeLimitSeconds
+        - createdAt
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, achievement_physics, achievement_chemistry, achievement_biology]
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        prompt:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+        explanation:
+          type: string
+        timeLimitSeconds:
+          type: integer
+        createdAt:
+          type: string
+
+    QuestionInput:
+      type: object
+      required:
+        - category
+        - subcategory
+        - difficulty
+        - prompt
+        - options
+        - correctOptionIndex
+        - explanation
+      properties:
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, achievement_physics, achievement_chemistry, achievement_biology]
+        subcategory:
+          type: string
+          minLength: 2
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        prompt:
+          type: string
+          minLength: 5
+        options:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+          minimum: 0
+          maximum: 3
+        explanation:
+          type: string
+          minLength: 5
+        timeLimitSeconds:
+          type: integer
+          minimum: 15
+          maximum: 180
+          default: 45
+
+    QuestionUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [quantitative, verbal, english, english_quantitative, english_verbal, achievement_physics, achievement_chemistry, achievement_biology]
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        prompt:
+          type: string
+        options:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: string
+        correctOptionIndex:
+          type: integer
+          minimum: 0
+          maximum: 3
+        explanation:
+          type: string
+        timeLimitSeconds:
+          type: integer
+          minimum: 15
+          maximum: 180
+
+    AdminPlayerItem:
+      type: object
+      required:
+        - id
+        - displayName
+        - username
+        - avatar
+        - role
+        - totalPoints
+        - wins
+        - gamesPlayed
+        - accuracy
+        - createdAt
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        username:
+          type: string
+        avatar:
+          type: string
+        role:
+          type: string
+          enum: [player, admin]
+        totalPoints:
+          type: integer
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        accuracy:
+          type: number
+        createdAt:
+          type: string
+
+    AdminPlayerUpdateInput:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [player, admin]
+        resetStats:
+          type: boolean
+
+    AdminCompetitionItem:
+      type: object
+      required:
+        - id
+        - code
+        - hostName
+        - category
+        - difficulty
+        - status
+        - participantCount
+        - winnerName
+        - topScore
+        - createdAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        hostName:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        status:
+          type: string
+        participantCount:
+          type: integer
+        winnerName:
+          type: ["string", "null"]
+        topScore:
+          type: integer
+        createdAt:
+          type: string

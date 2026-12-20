@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "تحدي 90"
+description = "منصة ألعاب تعليمية عربية تفاعلية لتدريب اختبار القدرات العامة السعودي (القسم الكمي والقسم اللفظي) بأسلوب برامج المسابقات التلفزيونية، مع تسجيل لاعبين، لوحة صدارة حقيقية، منافسات مباشرة بغرف خاصة، ملف شخصي، ولوحة تحكم."
+version = "1.0.0"
+id = "artifacts/tahaddi-90"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18197
+
+[services.development]
+run = "pnpm --filter @workspace/tahaddi-90 run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tahaddi-90", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/tahaddi-90/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18197"
+BASE_PATH = "/"
