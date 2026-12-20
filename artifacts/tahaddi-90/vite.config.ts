@@ -5,7 +5,8 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT ?? "5000";
+const rawPort = process.env.PORT ?? "3000";
+const apiTarget = process.env.API_PROXY_TARGET ?? "http://127.0.0.1:5001";
 
 const port = Number(rawPort);
 
@@ -63,6 +64,12 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: true,
     },

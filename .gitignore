@@ -57,3 +57,6 @@ Thumbs.db
 # Generated downloadable archives and reports
 /generated-artifacts/
 .env
+
+# Embedded PGlite database files
+.pgdata/
